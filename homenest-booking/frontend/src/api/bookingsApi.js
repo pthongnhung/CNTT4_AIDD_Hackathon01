@@ -1,33 +1,35 @@
-async function parseResponse(res) {
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Request failed (${res.status})`);
+async function request(path, options) {
+  const response = await fetch("/api" + path, options);
+  const data = await response.json().catch(() => null);
+  if (!response.ok || !data) {
+    throw new Error(data?.error || "Không thể kết nối với máy chủ. Vui lòng thử lại.");
   }
   return data;
 }
 
-export async function fetchHealth() {
-  return parseResponse(await fetch("/api/health"));
-}
+export const fetchHealth = signal => request("/health", { signal });
+export const fetchRooms = signal => request("/rooms", { signal });
+export const fetchDetail = (id, signal) => request("/bookings/" + id, { signal });
+export const fetchReport = (date, signal) => request("/reports/daily?date=" + date, { signal });
 
-export async function fetchRooms() {
-  return parseResponse(await fetch("/api/rooms"));
-}
-
-export async function fetchBookings({ status = "", date = "" } = {}) {
+export function fetchBookings(filters, signal) {
   const params = new URLSearchParams();
-  if (status) params.set("status", status);
-  if (date) params.set("date", date);
-  const query = params.toString();
-  return parseResponse(await fetch(`/api/bookings${query ? `?${query}` : ""}`));
+  for (const key of ["status", "date", "minNights"]) {
+    if (filters[key]) params.set(key, filters[key]);
+  }
+  return request("/bookings?" + params, { signal });
 }
 
-export async function createBooking(payload) {
-  return parseResponse(
-    await fetch("/api/bookings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-  );
+function post(path, payload) {
+  return request("/bookings" + path, {
+    method: "POST",
+    headers: payload && { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
 }
+
+export const createBooking = payload => post("", payload);
+export const checkIn = id => post("/" + id + "/check-in");
+export const changeDate = (id, newCheckInDate) => post("/" + id + "/change-date", { newCheckInDate });
+export const changeRoom = (id, newRoomId) => post("/" + id + "/change-room", { newRoomId });
+export const cancelBooking = id => post("/" + id + "/cancel");
