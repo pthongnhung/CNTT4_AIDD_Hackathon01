@@ -6,7 +6,7 @@
 | Họ và tên | Phạm Thị Hồng Nhung |
 | Lớp | CNTT4 |
 | Repository | [pthongnhung/CNTT4_AIDD_Hackathon01](https://github.com/pthongnhung/CNTT4_AIDD_Hackathon01) |
-| Môi trường thực chạy | Codex Cloud · Debian GNU/Linux 13 · Chromium 156.0.8078.79 |
+| Môi trường thực chạy | inteligi, antigravity, codex |
 | Công cụ | Java Corretto 17.0.21.1 · Gradle Wrapper 8.10.2 · MySQL Community 8.0.46 · Node.js 24.22.3 · npm 11.19.1 |
 
 
