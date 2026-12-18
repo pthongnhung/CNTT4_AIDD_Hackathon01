@@ -172,3 +172,65 @@ dist/assets/index-Ck0JVQB2.css                              13.53 kB │ gzip:  
 dist/assets/index-0_uiVGVn.js                              167.65 kB │ gzip: 53.54 kB
 ✓ built in 2.85s
 ```
+
+### Lịch sử và phạm vi thay đổi
+
+Chụp ở commit 195fb3f khi đã lưu phần nghiệp vụ và kết quả kiểm thử. Commit tiếp theo chỉ thêm mục lịch sử Git này vào phiếu.
+
+```text
+$ git log --oneline
+195fb3f Record measured API and browser results and review the three sample defects
+23a6466 Document Windows and macOS setup with verified booking screens
+6d40b7a Connect the React booking desk, action dialogs and daily reports to the API
+e442ec4 Verify HomeNest against an isolated seed through 94 HTTP requests
+c2b157d Implement cancellation, same-category room transfers and daily revenue reports
+8616bd9 Reschedule stays atomically with fees and persistent MySQL history
+d5eb90b Fix inclusive night filtering and validate check-in against the booked stay
+67fc173 Define booking rules, API contracts and verification plan before implementation
+a24cb46 Import unmodified HomeNest Exam 10 starter kit
+
+$ git diff --stat a24cb46 HEAD
+ AGENTS.md                                          |   9 +
+ PLAN.md                                            |  12 +
+ README.md                                          |  76 ++++++
+ SPEC.md                                            |  46 ++++
+ docs/booking-list.png                              | Bin 0 -> 177351 bytes
+ docs/change-history.png                            | Bin 0 -> 175424 bytes
+ homenest-booking/backend/gradlew                   |   0
+ .../main/java/com/homenest/config/CorsConfig.java  |   2 +-
+ .../com/homenest/controller/BookingController.java |  33 ++-
+ .../com/homenest/controller/ReportController.java  |  23 ++
+ .../main/java/com/homenest/dto/BookingDetail.java  |  11 +
+ .../java/com/homenest/dto/ChangeDateRequest.java   |   3 +
+ .../java/com/homenest/dto/ChangeRoomRequest.java   |   3 +
+ .../main/java/com/homenest/dto/DailyReport.java    |  11 +
+ .../homenest/exception/GlobalExceptionHandler.java |   7 +-
+ .../src/main/java/com/homenest/model/Booking.java  |   9 +
+ .../main/java/com/homenest/model/DateChange.java   |  49 ++++
+ .../com/homenest/repository/BookingRepository.java |   8 +
+ .../homenest/repository/DateChangeRepository.java  |   9 +
+ .../com/homenest/repository/RoomRepository.java    |   6 +
+ .../java/com/homenest/service/BookingService.java  | 255 ++++++++++++++----
+ .../src/main/resources/application.properties      |   2 +
+ homenest-booking/frontend/index.html               |   3 +-
+ homenest-booking/frontend/package-lock.json        |  20 ++
+ homenest-booking/frontend/package.json             |   2 +
+ homenest-booking/frontend/public/hills.svg         |  69 +++++
+ homenest-booking/frontend/public/nest.svg          |   5 +
+ homenest-booking/frontend/src/App.jsx              | 262 ++++++++++---------
+ homenest-booking/frontend/src/BookingDialog.jsx    | 201 ++++++++++++++
+ homenest-booking/frontend/src/DailyReport.jsx      |  42 +++
+ homenest-booking/frontend/src/api/bookingsApi.js   |  50 ++--
+ homenest-booking/frontend/src/shared.jsx           |  30 +++
+ homenest-booking/frontend/src/styles.css           | 290 +++++++++++++++++----
+ homenest-booking/frontend/vite.config.js           |   2 +-
+ submission.md                                      | 182 +++++++++----
+ tests/verify.mjs                                   | 173 ++++++++++++
+ 36 files changed, 1613 insertions(+), 292 deletions(-)
+
+$ git status
+On branch main
+nothing to commit, working tree clean
+```
+
+Thay đổi tập trung vào API đặt phòng và báo cáo, bảng lịch sử do JPA tạo, giao diện React, kịch bản kiểm thử, tài liệu và ảnh kiểm chứng. Tệp gradlew chỉ đổi quyền thực thi, init.sql và sample-agent.diff giữ nguyên so với commit đầu. Kiểm tra toàn bộ lịch sử không có .env, .gradle, build, dist hoặc node_modules.
