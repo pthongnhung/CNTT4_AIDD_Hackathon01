@@ -2,6 +2,7 @@ package com.homenest.service;
 
 import com.homenest.dto.BookingDetail;
 import com.homenest.dto.CreateBookingRequest;
+import com.homenest.dto.DailyReport;
 import com.homenest.exception.ApiException;
 import com.homenest.model.Booking;
 import com.homenest.model.BookingStatus;
@@ -13,7 +14,9 @@ import com.homenest.repository.RoomRepository;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.time.temporal.ChronoUnit;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 public class BookingService {
   public static final int MAX_NIGHTS = 14;
   private static final int MAX_DATE_CHANGES = 2;
+  private static final int FREE_NOTICE_DAYS = 7;
+  private static final int REDUCED_NOTICE_DAYS = 3;
   private static final List<BookingStatus> ACTIVE_STATUSES = List.of(BookingStatus.BOOKED, BookingStatus.CHECKED_IN);
 
   private final BookingRepository bookingRepository;
@@ -142,7 +147,7 @@ public class BookingService {
   }
 
   private int dateChangeFee(int roomCharge, int noticeDays) {
-    int percent = noticeDays >= 7 ? 0 : noticeDays >= 3 ? 10 : 25;
+    int percent = noticeDays >= FREE_NOTICE_DAYS ? 0 : noticeDays >= REDUCED_NOTICE_DAYS ? 10 : 25;
     // Adding half a đồng before integer division rounds ties up without floating point.
     return (int) (((long) roomCharge * percent + 50) / 100);
   }
@@ -172,6 +177,55 @@ public class BookingService {
     booking.setChangeCount(booking.getChangeCount() + 1);
     booking.setChangeFee(booking.getChangeFee() + fee);
     return new BookingDetail(booking, dateChangeRepository.findByBookingIdOrderByIdAsc(id), fee);
+  }
+
+  @Transactional
+  public Booking cancel(Long id) {
+    Booking booking = lockUpcoming(id);
+    int notice = noticeDays(booking);
+    int penaltyNights = notice >= FREE_NOTICE_DAYS ? 0 : notice >= REDUCED_NOTICE_DAYS ? 1 : 2;
+    int fee = (int) Math.min(booking.nights(), penaltyNights) * booking.getNightlyRate();
+    booking.setCancelFee(fee);
+    booking.setRefundAmount(booking.getRoomCharge() - fee);
+    booking.setCancelledDate(today);
+    booking.setStatus(BookingStatus.CANCELLED);
+    return booking;
+  }
+
+  @Transactional(isolation = Isolation.READ_COMMITTED)
+  public Booking changeRoom(Long id, Long newRoomId) {
+    Booking booking = lockUpcoming(id);
+    Room destination = lockRoom(newRoomId);
+    if (booking.getRoom().getId().equals(newRoomId)) {
+      throw new ApiException(HttpStatus.CONFLICT, "Vui lòng chọn phòng khác phòng hiện tại.");
+    }
+    if (booking.getRoom().getRoomType() != destination.getRoomType()) {
+      throw new ApiException(HttpStatus.CONFLICT, "Chỉ được chuyển sang phòng cùng hạng.");
+    }
+    requireAvailable(newRoomId, booking.getCheckInDate(), booking.getCheckOutDate(), id);
+    booking.setRoom(destination);
+    return booking;
+  }
+
+  @Transactional(readOnly = true)
+  public DailyReport dailyReport(String rawDate) {
+    LocalDate date = parseStrictDate(rawDate, "Ngày báo cáo");
+    long totalRooms = roomRepository.count();
+    Set<Long> occupied = new HashSet<>();
+    long roomRevenue = 0;
+    long cancellationFees = 0;
+    for (Booking booking : bookingRepository.findAllByOrderByIdAsc()) {
+      if (booking.getStatus() == BookingStatus.CANCELLED) {
+        if (date.equals(booking.getCancelledDate())) {
+          cancellationFees += booking.getCancelFee();
+        }
+      } else if (booking.coversNight(date)) {
+        occupied.add(booking.getRoom().getId());
+        roomRevenue += booking.getNightlyRate();
+      }
+    }
+    long occupancy = totalRooms == 0 ? 0 : Math.round(100.0 * occupied.size() / totalRooms);
+    return new DailyReport(date, occupied.size(), totalRooms, occupancy, roomRevenue, cancellationFees);
   }
 
   // Writers lock the destination room before checking availability, even when it has no bookings.
