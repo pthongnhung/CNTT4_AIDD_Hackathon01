@@ -2,6 +2,7 @@ package com.homenest.model;
 
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 
 @Entity
 @Table(name = "bookings")
@@ -47,6 +48,14 @@ public class Booking {
 
   @Column(name = "cancelled_date")
   private LocalDate cancelledDate;
+
+  public boolean coversNight(LocalDate date) {
+    return !checkInDate.isAfter(date) && checkOutDate.isAfter(date);
+  }
+
+  public long nights() {
+    return ChronoUnit.DAYS.between(checkInDate, checkOutDate);
+  }
 
   public Long getId() { return id; }
   public void setId(Long id) { this.id = id; }
