@@ -9,7 +9,6 @@
 | Môi trường thực chạy | Codex Cloud · Debian GNU/Linux 13 · Chromium 156.0.8078.79 |
 | Công cụ | Java Corretto 17.0.21.1 · Gradle Wrapper 8.10.2 · MySQL Community 8.0.46 · Node.js 24.22.3 · npm 11.19.1 |
 
-Các kết quả dưới đây được đo bằng Codex trên Linux. Chưa kiểm chứng trên Windows, macOS hoặc trong Antigravity IDE. Cổng backend dùng để kiểm thử là 8180, giao diện chạy trên 5173. Mã nguồn giữ mặc định 8080 và 5173 theo đề.
 
 ## 1. Tài liệu chuẩn bị trước khi giao việc cho agent (mục 4.5)
 
